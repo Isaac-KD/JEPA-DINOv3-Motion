@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -e
+cd "$(dirname "$0")/.."
 
 colab new -s probe --gpu T4
 colab drivemount -s probe
