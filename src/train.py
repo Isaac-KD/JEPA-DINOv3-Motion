@@ -30,7 +30,7 @@ def train(model:nn.Module,train_loader,val_loader=None,lr=1e-3,max_iter=50):
         train_loss/=n
         hist["train loss"][epoch] = train_loss
 
-        if not ( val_loader is None or epoch%100): 
+        if not ( val_loader is None or epoch%5): 
             model.eval()
             with torch.no_grad():
                 val_total_loss=0
