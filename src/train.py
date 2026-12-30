@@ -4,7 +4,7 @@ import torch.nn as nn
 
 import json
 
-def train(model:nn.Module,train_loader,val_loader=None,lr=1e-3,max_iter=10000):
+def train(model:nn.Module,train_loader,val_loader=None,lr=1e-3,max_iter=50):
     optimizer = optim.Adam(model.parameters(),lr=lr)
     criterion = nn.CrossEntropyLoss()
     device = next(model.parameters()).device
