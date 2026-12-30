@@ -2,9 +2,16 @@
 set -e
 cd "$(dirname "$0")/.."
 
+cleanup() {
+  local rc=$?
+  trap - EXIT INT TERM
+  colab log -s probe -o run.ipynb 2>/dev/null || true
+  colab stop -s probe || true
+  exit "$rc"
+}
+trap cleanup EXIT INT TERM
+
 colab new -s probe --gpu T4
 colab drivemount -s probe
 colab ssh -s probe -- "git clone https://github.com/Isaac-KD/JEPA-DINOv3-Motion.git /content/JEPA-DINOv3-Motion && mkdir -p /content/ssv2_features_pooled/features/vitl && rsync -rW --info=progress2 /content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/ssv2_features_pooled/features/vitl/ /content/ssv2_features_pooled/features/vitl/"
 colab exec -s probe -f step2.ipynb --timeout 0
-colab log -s probe -o run.ipynb
-colab stop -s probe

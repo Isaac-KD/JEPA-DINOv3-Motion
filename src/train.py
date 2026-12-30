@@ -6,11 +6,11 @@ import json
 import random
 import numpy as np
 
-def train(model:nn.Module,train_loader,val_loader=None,lr=1e-3,max_iter=50,seed=28042004):
-    optimizer = optim.Adam(model.parameters(),lr=lr)
+def train(model:nn.Module,train_loader,val_loader=None,lr=1e-3,weight_decay=1e-2,max_iter=50,seed=28042004):
+    optimizer = optim.AdamW(model.parameters(),lr=lr,weight_decay=weight_decay)
     criterion = nn.CrossEntropyLoss()
     device = next(model.parameters()).device
-    hist = {"lr":lr,"max_iter":max_iter,"seed":seed,"nb_parm":sum(p.numel() for p in model.parameters() if p.requires_grad),"train loss":{},"val loss":{}}
+    hist = {"lr":lr,"weight_decay":weight_decay,"max_iter":max_iter,"seed":seed,"nb_parm":sum(p.numel() for p in model.parameters() if p.requires_grad),"train loss":{},"val loss":{}}
 
     for epoch in range(max_iter):
         model.train()
