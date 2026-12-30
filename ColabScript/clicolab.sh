@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -e
+
+colab new -s probe --gpu T4
+colab drivemount -s probe
+colab ssh -s probe -- "git clone https://github.com/Isaac-KD/JEPA-DINOv3-Motion.git /content/JEPA-DINOv3-Motion && mkdir -p /content/ssv2_features_pooled/features/vitl && rsync -rW --info=progress2 /content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/ssv2_features_pooled/features/vitl/ /content/ssv2_features_pooled/features/vitl/"
+colab exec -s probe -f step2.ipynb --timeout 0
+colab log -s probe -o run.ipynb
+colab stop -s probe

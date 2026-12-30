@@ -51,7 +51,7 @@ def train(model:nn.Module,train_loader,val_loader=None,lr=1e-3,max_iter=50,seed=
                 val_total_loss/=n
                 acc/=n
                 hist["val loss"][epoch] = [val_total_loss,acc]
-                print(f"Epoch : {epoch},  val loss : {val_total_loss},  train loss : {train_loss}, val acc : {acc}")
+                print(f"Epoch : {epoch},  val loss : {val_total_loss},  train loss : {train_loss}, val acc : {acc}",flush=True)
     return hist
 
 def save(hist,nom):
