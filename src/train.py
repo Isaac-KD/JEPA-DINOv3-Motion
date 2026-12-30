@@ -3,7 +3,6 @@ import torch.optim as optim
 import torch.nn as nn
 
 import json
-from google.colab import drive
 
 def train(model:nn.Module,train_loader,val_loader=None,lr=1e-3,max_iter=10000):
     optimizer = optim.Adam(model.parameters(),lr=lr)
@@ -56,7 +55,6 @@ def train(model:nn.Module,train_loader,val_loader=None,lr=1e-3,max_iter=10000):
 def save(hist,nom):
     with open(nom,"a") as f:
         f.write(json.dumps(hist)+"\n")
-    drive.flush_and_unmount()
 
 
 
