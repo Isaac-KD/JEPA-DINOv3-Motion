@@ -3,12 +3,14 @@ import torch.optim as optim
 import torch.nn as nn
 
 import json
+import random
+import numpy as np
 
-def train(model:nn.Module,train_loader,val_loader=None,lr=1e-3,max_iter=50):
+def train(model:nn.Module,train_loader,val_loader=None,lr=1e-3,max_iter=50,seed=28042004):
     optimizer = optim.Adam(model.parameters(),lr=lr)
     criterion = nn.CrossEntropyLoss()
     device = next(model.parameters()).device
-    hist = {"lr":lr,"max_iter":max_iter,"nb_parm":sum(p.numel() for p in model.parameters() if p.requires_grad),"train loss":{},"val loss":{}}
+    hist = {"lr":lr,"max_iter":max_iter,"seed":seed,"nb_parm":sum(p.numel() for p in model.parameters() if p.requires_grad),"train loss":{},"val loss":{}}
 
     for epoch in range(max_iter):
         model.train()
@@ -30,7 +32,7 @@ def train(model:nn.Module,train_loader,val_loader=None,lr=1e-3,max_iter=50):
         train_loss/=n
         hist["train loss"][epoch] = train_loss
 
-        if not ( val_loader is None or epoch%5): 
+        if val_loader is not None and (epoch % 5 == 0 or epoch == max_iter - 1):
             model.eval()
             with torch.no_grad():
                 val_total_loss=0
@@ -56,5 +58,10 @@ def save(hist,nom):
     with open(nom,"a") as f:
         f.write(json.dumps(hist)+"\n")
 
-
-
+def set_seed(seed=28042004):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
