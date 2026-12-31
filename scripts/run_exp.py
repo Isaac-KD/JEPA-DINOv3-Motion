@@ -187,6 +187,8 @@ def main() -> int:
     bs = int(args.batch_size if args.batch_size is not None else common["batch_size"])
     lr = float(common["lr"])
     wd = float(common["weight_decay"])
+    feat_drop = float(common.get("feature_dropout", 0.0))
+    sched_name = common.get("scheduler")
     epochs = int(args.epochs if args.epochs is not None else common["epochs"])
     val_every = int(args.val_every if args.val_every is not None else common.get("val_every", 5))
     keys = args.keys if args.keys is not None else list(common["keys"])
@@ -314,6 +316,8 @@ def main() -> int:
                     "hidden_dim": hidden_dim,
                     "kwargs": job.get("kwargs", {}),
                     "batch_size": bs,
+                    "feature_dropout": feat_drop,
+                    "scheduler": sched_name or "none",
                     "quick": args.quick,
                     "compiled": compiled,
                 }
@@ -329,6 +333,8 @@ def main() -> int:
                     max_iter=epochs,
                     seed=seed,
                     val_every=val_every,
+                    feature_dropout=feat_drop,
+                    scheduler=sched_name,
                     meta=meta,
                     ckpt_path=ckpt_path,
                     return_artifacts=True,

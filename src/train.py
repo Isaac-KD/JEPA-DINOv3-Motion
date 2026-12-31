@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 import torch.optim as optim
 
 
@@ -119,6 +120,27 @@ def _unwrap(model: nn.Module) -> nn.Module:
     return getattr(model, "_orig_mod", model)
 
 
+def _make_scheduler(optimizer, name: str | None, total_steps: int):
+    if not name or name == "none":
+        return None
+    if name == "wsd":
+        warmup_steps = max(1, int(total_steps * 0.1))
+        decay_steps = max(1, int(total_steps * 0.2))
+        stable_end = max(warmup_steps, total_steps - decay_steps)
+        min_lr_ratio = 0.01
+
+        def lr_lambda(step: int) -> float:
+            if step < warmup_steps:
+                return float(step + 1) / float(warmup_steps)
+            if step < stable_end:
+                return 1.0
+            progress = min(1.0, float(step - stable_end) / float(max(1, total_steps - stable_end)))
+            return max(min_lr_ratio, 1.0 - (1.0 - min_lr_ratio) * progress)
+
+        return optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
+    raise ValueError(f"Unknown scheduler: {name}")
+
+
 def train(
     model: nn.Module,
     train_loader,
@@ -128,6 +150,8 @@ def train(
     max_iter=50,
     seed=28092004,
     val_every: int = 5,
+    feature_dropout: float = 0.0,
+    scheduler: str | None = None,
     meta: dict | None = None,
     ckpt_path: str | Path | None = None,
     return_artifacts: bool = False,
@@ -136,6 +160,7 @@ def train(
     set_seed(seed)
     raw = _unwrap(model)
     optimizer = optim.AdamW(raw.parameters(), lr=lr, weight_decay=weight_decay)
+    sched = _make_scheduler(optimizer, scheduler, total_steps=max_iter * len(train_loader))
     criterion = nn.CrossEntropyLoss()
     device = next(raw.parameters()).device
     non_blocking = device.type == "cuda"
@@ -145,6 +170,8 @@ def train(
         "model_class": raw.__class__.__name__,
         "lr": lr,
         "weight_decay": weight_decay,
+        "feature_dropout": feature_dropout,
+        "scheduler": scheduler or "none",
         "max_iter": max_iter,
         "seed": seed,
         "nb_parm": nb_parm,
@@ -181,6 +208,8 @@ def train(
         ckpt = torch.load(ckpt_file, map_location="cpu", weights_only=False)
         raw.load_state_dict(ckpt["model"])
         optimizer.load_state_dict(ckpt["optimizer"])
+        if sched is not None and ckpt.get("scheduler") is not None:
+            sched.load_state_dict(ckpt["scheduler"])
         hist = ckpt["hist"]
         best_val_acc = ckpt["best_val_acc"]
         best_state = ckpt["best_state"]
@@ -203,6 +232,8 @@ def train(
 
         for x, y in train_loader:
             x = x.to(device, non_blocking=non_blocking).float()
+            if feature_dropout > 0.0:
+                x = F.dropout(x, p=feature_dropout, training=True)
             y = y.to(device, non_blocking=non_blocking)
             logits, pred = model(x)
             loss = criterion(logits, y)
@@ -210,6 +241,8 @@ def train(
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             optimizer.step()
+            if sched is not None:
+                sched.step()
 
             batch_size = y.size(0)
             train_loss += loss.item() * batch_size
@@ -294,6 +327,7 @@ def train(
                     "epoch": epoch,
                     "model": {k: v.detach().cpu() for k, v in raw.state_dict().items()},
                     "optimizer": optimizer.state_dict(),
+                    "scheduler": sched.state_dict() if sched is not None else None,
                     "hist": hist,
                     "best_val_acc": best_val_acc,
                     "best_state": best_state,
