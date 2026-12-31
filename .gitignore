@@ -7,3 +7,12 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Runs / artifacts
+runs/
+runs_step3/
+logs/
+poids/
+*.pt
+*.jsonl
+*.log

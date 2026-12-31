@@ -1,0 +1,53 @@
+{
+  "common": {
+    "hidden_dim": 256,
+    "num_classes": 174,
+    "batch_size": 256,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "epochs": 50,
+    "val_every": 5,
+    "keys": ["dino", "image", "clip"],
+    "data_root": "/content/ssv2_features_pooled/features",
+    "drive_data": "/content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/ssv2_features_pooled/features",
+    "out_dir": "/content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/logs"
+  },
+  "jobs": [
+    {
+      "name": "Transformer_nope",
+      "arch": "Transformer",
+      "kwargs": { "num_head": 4, "num_bloc": 2, "num_loops": 1, "rope": false },
+      "sizes": {
+        "vitl": [28092004, 0, 1],
+        "vitb": [28092004]
+      }
+    },
+    {
+      "name": "Transformer_rope",
+      "arch": "Transformer",
+      "kwargs": { "num_head": 4, "num_bloc": 2, "num_loops": 1, "rope": true },
+      "sizes": {
+        "vitl": [28092004, 0, 1],
+        "vitb": [28092004]
+      }
+    },
+    {
+      "name": "CNN",
+      "arch": "CNN",
+      "kwargs": { "kernel_size": 3, "padding": 1 },
+      "sizes": {
+        "vitl": [28092004, 0, 1],
+        "vitb": [28092004]
+      }
+    },
+    {
+      "name": "GRU",
+      "arch": "GRU",
+      "kwargs": { "num_layers": 1, "bidirectional": false },
+      "sizes": {
+        "vitl": [28092004, 0, 1],
+        "vitb": [28092004]
+      }
+    }
+  ]
+}

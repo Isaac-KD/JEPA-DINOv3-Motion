@@ -145,15 +145,17 @@ class Transformer(nn.Module):
 
 
 class GRU(nn.Module):
-    """Lit les instants un par un, dans l'ordre, et garde une mémoire."""
-    def __init__(self, D, T, largeur=140):
+    def __init__(self,D:int,c:int=174,hidden_dim:int=256,num_layers:int=1,bidirectional:bool=False,p_dropout:float=0):
         super().__init__()
-        self.gru = nn.GRU(D, largeur, batch_first=True)
-        self.sortie = nn.Linear(largeur, 174)
+        self.ln = nn.LayerNorm(D)
+        self.bidirectional = bidirectional
+        self.gru = nn.GRU(D,hidden_dim,num_layers=num_layers,batch_first=True,bidirectional=bidirectional,dropout=p_dropout if num_layers>1 else 0.0)
+        out_dim = hidden_dim*(2 if bidirectional else 1)
+        self.proj = nn.Linear(out_dim,c)
 
-    def forward(self, x):
-        memoires, derniere = self.gru(x)
-        h = derniere[0]
-        notes = self.sortie(h)
-        return notes, torch.argmax(notes, dim=1)
+    def forward(self,x:torch.Tensor):
+        _,h_n = self.gru(self.ln(x))
+        h = torch.cat((h_n[-2],h_n[-1]),dim=-1) if self.bidirectional else h_n[-1]
+        logits = self.proj(h)
+        return logits,torch.argmax(logits,dim=1)
         

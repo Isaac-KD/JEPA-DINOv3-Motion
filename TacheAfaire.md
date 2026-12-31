@@ -1,7 +1,7 @@
 # Modèles — Option 1
 
 | Modèle | Temporel | Fini | Le Code | Compute | 
-|---|:---:|:---:|:---:|
+|---|:---:|:---:|:---:|:---:|
 | `LinearProbing`                  | Non | [x] | x     | x | 
 | `MLP`                            | Non | [x] | Isaac | Isaac |
 | `Transformer` (sans RoPE)        | Non | [x] | Isaac | Samy |
@@ -10,7 +10,7 @@
 | `Looped Transformer + RoPE`      | Oui | [x] | Isaac | Isaac |
 | `TCN` (`Conv1d`)                 | Oui | [x] | Isaac | Isaac |
 | `CNN` (`Conv1d`)                 | Oui | [x] | Isaac | Samy  |
-| `GRU` (`Conv1d`)                 | Oui | [x] | Isaac | Samy  |
+| `GRU`                            | Oui | [x] | Isaac | Samy  |
 | `Manba`                          | Oui | [x] | bib   | |
 | `Conv2d` *(Part 2)*              | Oui | [ ] |       | |
 | `GCN + TCN` *(Part 2)*           | Oui | [ ] |       | |
