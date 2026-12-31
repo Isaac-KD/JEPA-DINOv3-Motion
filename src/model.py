@@ -91,11 +91,13 @@ class TransformerBlock(nn.Module):
         assert embed_dim % num_head == 0
         self.num_head =  num_head
         self.head_dim = embed_dim // num_head
-        assert self.head_dim % 2 == 0
         self.rope=rope
         self.dropout=dropout
 
-        if self.rope: self.RoPE = RoPE(self.head_dim)
+        if self.rope: 
+            assert self.head_dim % 2 == 0
+            self.RoPE = RoPE(self.head_dim)
+            
         self.qkv = nn.Linear(embed_dim,3*embed_dim,bias=False)
         self.ln=nn.LayerNorm(embed_dim)
         self.ln2=nn.LayerNorm(embed_dim)
