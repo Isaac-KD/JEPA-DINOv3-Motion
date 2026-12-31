@@ -11,7 +11,7 @@
 | `TCN` (`Conv1d`)                 | Oui | [x] | Isaac | Isaac |
 | `CNN` (`Conv1d`)                 | Oui | [x] | Isaac | Samy  |
 | `GRU`                            | Oui | [x] | Isaac | Samy  |
-| `Manba`                          | Oui | [x] | bib   | |
+| `Mamba`                          | Oui | [x] | bib   | |
 | `Conv2d` *(Part 2)*              | Oui | [ ] |       | |
 | `GCN + TCN` *(Part 2)*           | Oui | [ ] |       | |
 

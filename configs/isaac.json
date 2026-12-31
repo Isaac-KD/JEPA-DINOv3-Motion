@@ -7,7 +7,11 @@
     "weight_decay": 0.01,
     "epochs": 50,
     "val_every": 5,
-    "keys": ["dino", "image", "clip"],
+    "keys": [
+      "dino",
+      "image",
+      "clip"
+    ],
     "data_root": "/content/ssv2_features_pooled/features",
     "drive_data": "/content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/ssv2_features_pooled/features",
     "out_dir": "/content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/logs"
@@ -18,33 +22,82 @@
       "arch": "MLP",
       "kwargs": {},
       "sizes": {
-        "vitl": [28092004, 0, 1],
-        "vitb": [28092004]
+        "vitl": [
+          28092004,
+          0,
+          1
+        ],
+        "vitb": [
+          28092004
+        ]
       }
     },
     {
       "name": "TCN",
       "arch": "TCN",
-      "kwargs": { "kernel_size": 3, "p_dropout": 0.0 },
+      "kwargs": {
+        "kernel_size": 3,
+        "p_dropout": 0.0
+      },
       "sizes": {
-        "vitl": [28092004, 0, 1],
-        "vitb": [28092004]
+        "vitl": [
+          28092004,
+          0,
+          1
+        ],
+        "vitb": [
+          28092004
+        ]
       }
     },
     {
       "name": "Looped_1x3_nope",
       "arch": "Transformer",
-      "kwargs": { "num_head": 4, "num_bloc": 1, "num_loops": 3, "rope": false },
+      "kwargs": {
+        "num_head": 4,
+        "num_bloc": 1,
+        "num_loops": 3,
+        "rope": false
+      },
       "sizes": {
-        "vitl": [28092004]
+        "vitl": [
+          28092004
+        ]
       }
     },
     {
       "name": "Looped_1x3_rope",
       "arch": "Transformer",
-      "kwargs": { "num_head": 4, "num_bloc": 1, "num_loops": 3, "rope": true },
+      "kwargs": {
+        "num_head": 4,
+        "num_bloc": 1,
+        "num_loops": 3,
+        "rope": true
+      },
       "sizes": {
-        "vitl": [28092004]
+        "vitl": [
+          28092004
+        ]
+      }
+    },
+    {
+      "name": "Mamba",
+      "arch": "Mamba",
+      "kwargs": {
+        "num_bloc": 2,
+        "d_state": 16,
+        "d_conv": 4,
+        "expand": 2
+      },
+      "sizes": {
+        "vitl": [
+          28092004,
+          0,
+          1
+        ],
+        "vitb": [
+          28092004
+        ]
       }
     }
   ]

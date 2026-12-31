@@ -158,4 +158,59 @@ class GRU(nn.Module):
         h = torch.cat((h_n[-2],h_n[-1]),dim=-1) if self.bidirectional else h_n[-1]
         logits = self.proj(h)
         return logits,torch.argmax(logits,dim=1)
+
+
+class MambaBlock(nn.Module):
+    def __init__(self,d_model:int,d_state:int=16,d_conv:int=4,expand:int=2):
+        super().__init__()
+        self.d_inner = d_model*expand
+        self.d_state = d_state
+        self.dt_rank = max(1,(d_model+15)//16)
+
+        self.ln = nn.LayerNorm(d_model)
+        self.in_proj = nn.Linear(d_model,2*self.d_inner,bias=False)
+        self.conv = nn.Conv1d(self.d_inner,self.d_inner,d_conv,padding=d_conv-1,groups=self.d_inner)
+        self.x_proj = nn.Linear(self.d_inner,self.dt_rank+2*d_state,bias=False)
+        self.dt_proj = nn.Linear(self.dt_rank,self.d_inner,bias=True)
+        A = torch.arange(1,d_state+1,dtype=torch.float32).repeat(self.d_inner,1)
+        self.A_log = nn.Parameter(torch.log(A))
+        self.D = nn.Parameter(torch.ones(self.d_inner))
+        self.out_proj = nn.Linear(self.d_inner,d_model,bias=False)
+
+    def forward(self,x:torch.Tensor):
+        B,T,_ = x.shape
+        h,z = self.in_proj(self.ln(x)).chunk(2,dim=-1)
+        h = F.silu(self.conv(h.transpose(1,2))[...,:T].transpose(1,2))
+
+        dt_raw,B_s,C_s = self.x_proj(h).split([self.dt_rank,self.d_state,self.d_state],dim=-1)
+        dt = F.softplus(self.dt_proj(dt_raw).float())
+        A = -torch.exp(self.A_log.float())
+        h_f,B_f,C_f = h.float(),B_s.float(),C_s.float()
+        D_f = self.D.float()
+
+        state = h_f.new_zeros(B,self.d_inner,self.d_state)
+        ys = []
+        for t in range(T):
+            dt_t = dt[:,t].unsqueeze(-1)
+            state = torch.exp(dt_t*A)*state + dt_t*h_f[:,t].unsqueeze(-1)*B_f[:,t].unsqueeze(1)
+            ys.append((state*C_f[:,t].unsqueeze(1)).sum(-1) + D_f*h_f[:,t])
+
+        y = torch.stack(ys,dim=1).to(x.dtype)*F.silu(z)
+        return x + self.out_proj(y)
+
+
+class Mamba(nn.Module):
+    def __init__(self,D:int,c:int=174,hidden_dim:int=256,num_bloc:int=2,d_state:int=16,d_conv:int=4,expand:int=2):
+        super().__init__()
+        self.ln = nn.LayerNorm(D)
+        self.proj_in = nn.Linear(D,hidden_dim)
+        self.blocs = nn.ModuleList([MambaBlock(hidden_dim,d_state,d_conv,expand) for _ in range(num_bloc)])
+        self.ln2 = nn.LayerNorm(hidden_dim)
+        self.proj_out = nn.Linear(hidden_dim,c)
+
+    def forward(self,x:torch.Tensor):
+        h = self.proj_in(self.ln(x))
+        for bloc in self.blocs: h = bloc(h)
+        logits = self.proj_out(self.ln2(h).mean(dim=1))
+        return logits,torch.argmax(logits,dim=1)
         

@@ -11,8 +11,9 @@ from pathlib import Path
 
 import torch
 
+from scripts.summarize import summarize_dir
 from src.data import SSv2FeaturesDataset, make_loader
-from src.model import CNN, GRU, MLP, TCN, LinearProbing, Transformer
+from src.model import CNN, GRU, MLP, TCN, LinearProbing, Mamba, Transformer
 from src.train import save_run, set_seed, train
 
 ARCHS = {
@@ -22,6 +23,7 @@ ARCHS = {
     "TCN": TCN,
     "Transformer": Transformer,
     "GRU": GRU,
+    "Mamba": Mamba,
 }
 KEY_TO_FILE = {
     "dino": "dinov3_frame.npy",
@@ -228,6 +230,13 @@ def main() -> int:
 
     if todo_runs == 0:
         print("Rien a faire, tous les runs sont deja termines.", flush=True)
+        if not args.dry_run:
+            try:
+                analyse_dir = out_dir / "analyse"
+                summarize_dir(out_dir, md_path=analyse_dir / "summary.md", csv_path=analyse_dir / "summary.csv", print_md=False)
+                print(f"[analyse] mis a jour : {analyse_dir / 'summary.md'} et {analyse_dir / 'summary.csv'}", flush=True)
+            except Exception as exc:
+                print(f"[analyse] avertissement: {exc}", flush=True)
         return 0
 
     preflight(jobs, pairs, c, hidden_dim, data_root, drive_data, check_files=True)
@@ -331,6 +340,12 @@ def main() -> int:
                     print(f"[cleanup] supprime {p}", flush=True)
 
     print(f"\n=== FIN: completed={completed} | skipped={skipped_runs} | failed={len(failed)} ===", flush=True)
+    try:
+        analyse_dir = out_dir / "analyse"
+        summarize_dir(out_dir, md_path=analyse_dir / "summary.md", csv_path=analyse_dir / "summary.csv", print_md=False)
+        print(f"[analyse] sauvegarde : {analyse_dir / 'summary.md'} et {analyse_dir / 'summary.csv'}", flush=True)
+    except Exception as exc:
+        print(f"[analyse] avertissement: {exc}", flush=True)
     if failed:
         for p, msg in failed:
             print(f"  FAIL {p} -> {msg}", flush=True)
