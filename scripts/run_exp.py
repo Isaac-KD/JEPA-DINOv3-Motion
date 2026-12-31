@@ -100,7 +100,8 @@ def check_data_exists(size: str, filename: str, data_root: Path, drive_data: Pat
                 raise FileNotFoundError(f"Missing {size}/{split}/{name} in {data_root}" + (f" or {drive_data}" if drive_data else ""))
 
 
-def preflight(jobs: list[dict], pairs: list[tuple[str, str, bool]], c: int, hidden_dim: int, data_root: Path, drive_data: Path | None, check_files: bool = True) -> dict[tuple[str, str], int]:
+def preflight(jobs: list[dict], pairs: list[tuple[str, str, bool]], c: int, hidden_dim: int, data_root: Path, drive_data: Path | None, device: torch.device | None = None, check_files: bool = True) -> dict[tuple[str, str], int]:
+    dev = device if device is not None else torch.device("cpu")
     params = {}
     sizes_needed = sorted({s for s, _, _ in pairs})
     print("[preflight] Verification des modeles...", flush=True)
@@ -110,22 +111,26 @@ def preflight(jobs: list[dict], pairs: list[tuple[str, str, bool]], c: int, hidd
             if size not in job["sizes"]:
                 continue
             D = SIZE_TO_DIM[size]
-            m = build_model(job, D, c, hidden_dim)
+            m = build_model(job, D, c, hidden_dim).to(dev)
             n_p = sum(p.numel() for p in m.parameters() if p.requires_grad)
             params[(job["name"], size)] = n_p
             if mean_pool:
-                x = torch.randn(2, D)
+                x = torch.randn(2, D, device=dev)
                 lg, pr = m(x)
                 assert lg.shape == (2, c) and pr.shape == (2,)
                 lg.sum().backward()
             else:
                 for T in (16, 8):
-                    x = torch.randn(2, T, D)
+                    x = torch.randn(2, T, D, device=dev)
                     lg, pr = m(x)
                     assert lg.shape == (2, c) and pr.shape == (2,)
                     m.zero_grad(set_to_none=True)
                     lg.sum().backward()
-            print(f"  OK {job['name']:18s} {size} ({D}) : {n_p:>10,} params", flush=True)
+            tag = f" [{m.backend}]" if hasattr(m, "backend") else ""
+            print(f"  OK {job['name']:18s} {size} ({D}) : {n_p:>10,} params{tag}", flush=True)
+            del m
+            if dev.type == "cuda":
+                torch.cuda.empty_cache()
     if check_files:
         print("[preflight] Verification des fichiers .npy...", flush=True)
         seen = set()
@@ -240,7 +245,7 @@ def main() -> int:
                 print(f"[analyse] avertissement: {exc}", flush=True)
         return 0
 
-    preflight(jobs, pairs, c, hidden_dim, data_root, drive_data, check_files=True)
+    preflight(jobs, pairs, c, hidden_dim, data_root, drive_data, device=device, check_files=True)
 
     print("\nRuns a executer :", flush=True)
     for (size, key, mp), items in grouped.items():
