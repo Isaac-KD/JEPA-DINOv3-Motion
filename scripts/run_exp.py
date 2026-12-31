@@ -332,12 +332,14 @@ def main() -> int:
             torch.cuda.empty_cache()
 
         if args.cleanup_local and drive_data is not None and data_root.resolve() != drive_data.resolve():
-            # Only delete feature .npy if no other grouped entry needs this (size, key)
-            for split in ("train", "val"):
-                p = data_root / size / split / filename
-                if p.exists() and not any(s == size and k == key for (s, k, _) in list(grouped.keys())[list(grouped.keys()).index((size, key, mean_pool)) + 1:]):
-                    p.unlink()
-                    print(f"[cleanup] supprime {p}", flush=True)
+            later_groups = list(grouped.keys())[list(grouped.keys()).index((size, key, mean_pool)) + 1:]
+            if not any(s == size and k == key for (s, k, _) in later_groups):
+                for split in ("train", "val"):
+                    p = data_root / size / split / filename
+                    backup = drive_data / size / split / filename
+                    if p.exists() and backup.exists():
+                        p.unlink()
+                        print(f"[cleanup] supprime {p}", flush=True)
 
     print(f"\n=== FIN: completed={completed} | skipped={skipped_runs} | failed={len(failed)} ===", flush=True)
     try:

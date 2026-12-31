@@ -45,13 +45,20 @@ def _to_jsonable(obj):
     return obj
 
 
+def _safe_fsync(f) -> None:
+    try:
+        os.fsync(f.fileno())
+    except OSError:
+        pass
+
+
 def _atomic_write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.tmp.{os.getpid()}")
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(text)
         f.flush()
-        os.fsync(f.fileno())
+        _safe_fsync(f)
     os.replace(tmp, path)
 
 
@@ -61,7 +68,7 @@ def _atomic_torch_save(obj, path: Path) -> None:
     with open(tmp, "wb") as f:
         torch.save(obj, f)
         f.flush()
-        os.fsync(f.fileno())
+        _safe_fsync(f)
     os.replace(tmp, path)
 
 
@@ -71,7 +78,7 @@ def _atomic_npy_save(arr: np.ndarray, path: Path) -> None:
     with open(tmp, "wb") as f:
         np.save(f, arr)
         f.flush()
-        os.fsync(f.fileno())
+        _safe_fsync(f)
     os.replace(tmp, path)
 
 
@@ -313,7 +320,7 @@ def save(hist, nom):
         with open(path, "a", encoding="utf-8") as f:
             f.write(line)
             f.flush()
-            os.fsync(f.fileno())
+            _safe_fsync(f)
     else:
         _atomic_write_text(path, json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
 
