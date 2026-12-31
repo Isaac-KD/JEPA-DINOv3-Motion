@@ -18,7 +18,7 @@
     {
       "name": "Transformer_rope",
       "arch": "Transformer",
-      "kwargs": { "num_head": 4, "num_bloc": 2, "num_loops": 1, "dropout": 0.2, "mlp_ratio": 2, "rope": true },
+      "kwargs": { "num_head": 4, "num_bloc": 2, "num_loops": 1, "rope": true },
       "sizes": {
         "vitl": [28092004, 0, 1],
         "vitb": [28092004, 0, 1]
@@ -27,7 +27,7 @@
     {
       "name": "Transformer_nope",
       "arch": "Transformer",
-      "kwargs": { "num_head": 4, "num_bloc": 2, "num_loops": 1, "dropout": 0.2, "mlp_ratio": 2, "rope": false },
+      "kwargs": { "num_head": 4, "num_bloc": 2, "num_loops": 1, "rope": false },
       "sizes": {
         "vitl": [28092004, 0, 1],
         "vitb": [28092004, 0, 1]
