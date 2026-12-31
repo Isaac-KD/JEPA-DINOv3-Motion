@@ -13,5 +13,5 @@ trap cleanup EXIT INT TERM
 
 colab new -s probe --gpu T4
 colab drivemount -s probe
-colab ssh -s probe -- "git clone https://github.com/Isaac-KD/JEPA-DINOv3-Motion.git /content/JEPA-DINOv3-Motion && mkdir -p /content/ssv2_features_pooled/features/vitl && rsync -rW --info=progress2 /content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/ssv2_features_pooled/features/vitl/ /content/ssv2_features_pooled/features/vitl/"
+colab ssh -s probe -- "git clone --depth 1 https://github.com/Isaac-KD/JEPA-DINOv3-Motion.git /content/JEPA-DINOv3-Motion && mkdir -p /content/ssv2_features_pooled/features/vitl/train /content/ssv2_features_pooled/features/vitl/val && cp /content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/ssv2_features_pooled/features/vitl/train/vjepa_clip.npy /content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/ssv2_features_pooled/features/vitl/train/label.npy /content/ssv2_features_pooled/features/vitl/train/ && cp /content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/ssv2_features_pooled/features/vitl/val/vjepa_clip.npy /content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/ssv2_features_pooled/features/vitl/val/label.npy /content/ssv2_features_pooled/features/vitl/val/"
 colab exec -s probe -f step2.ipynb --timeout 0
