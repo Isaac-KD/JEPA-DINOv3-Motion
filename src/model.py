@@ -160,6 +160,22 @@ class GRU(nn.Module):
         return logits,torch.argmax(logits,dim=1)
 
 
+try:
+    from mamba_ssm import Mamba as _FastMamba
+except Exception:
+    _FastMamba = None
+
+
+class _FastMambaBlock(nn.Module):
+    def __init__(self,d_model:int,d_state:int=16,d_conv:int=4,expand:int=2):
+        super().__init__()
+        self.ln = nn.LayerNorm(d_model)
+        self.mamba = _FastMamba(d_model=d_model,d_state=d_state,d_conv=d_conv,expand=expand)
+
+    def forward(self,x:torch.Tensor):
+        return x + self.mamba(self.ln(x))
+
+
 class MambaBlock(nn.Module):
     def __init__(self,d_model:int,d_state:int=16,d_conv:int=4,expand:int=2):
         super().__init__()
@@ -200,11 +216,16 @@ class MambaBlock(nn.Module):
 
 
 class Mamba(nn.Module):
-    def __init__(self,D:int,c:int=174,hidden_dim:int=256,num_bloc:int=2,d_state:int=16,d_conv:int=4,expand:int=2):
+    def __init__(self,D:int,c:int=174,hidden_dim:int=256,num_bloc:int=2,d_state:int=16,d_conv:int=4,expand:int=2,use_fast:bool|None=None):
         super().__init__()
+        fast = (_FastMamba is not None and torch.cuda.is_available()) if use_fast is None else bool(use_fast)
+        if fast and _FastMamba is None:
+            raise ImportError("mamba_ssm non installe")
+        self.backend = "mamba_ssm" if fast else "pytorch"
+        bloc_cls = _FastMambaBlock if fast else MambaBlock
         self.ln = nn.LayerNorm(D)
         self.proj_in = nn.Linear(D,hidden_dim)
-        self.blocs = nn.ModuleList([MambaBlock(hidden_dim,d_state,d_conv,expand) for _ in range(num_bloc)])
+        self.blocs = nn.ModuleList([bloc_cls(hidden_dim,d_state,d_conv,expand) for _ in range(num_bloc)])
         self.ln2 = nn.LayerNorm(hidden_dim)
         self.proj_out = nn.Linear(hidden_dim,c)
 

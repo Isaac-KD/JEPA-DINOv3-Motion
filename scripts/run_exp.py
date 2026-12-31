@@ -168,6 +168,7 @@ def parse_args():
     ap.add_argument("--force", action="store_true", help="Relancer meme si metrics.json existe")
     ap.add_argument("--fail-fast", action="store_true", help="Stopper au 1er crash")
     ap.add_argument("--cleanup-local", action="store_true", help="Supprimer les .npy locaux apres chaque paire")
+    ap.add_argument("--compile", default="mamba", choices=["none", "mamba", "all"], help="Activer torch.compile sur CUDA (defaut: mamba si pur PyTorch)")
     return ap.parse_args()
 
 
@@ -281,7 +282,22 @@ def main() -> int:
                     ckpt_path.unlink()
 
                 set_seed(seed)
-                model = build_model(job, D, c, hidden_dim).to(device)
+                raw_model = build_model(job, D, c, hidden_dim).to(device)
+                n_params = sum(p.numel() for p in raw_model.parameters() if p.requires_grad)
+                backend = getattr(raw_model, "backend", None)
+                should_compile = (
+                    device.type == "cuda"
+                    and (args.compile == "all" or (args.compile == "mamba" and job["arch"] == "Mamba" and backend == "pytorch"))
+                )
+                model = raw_model
+                compiled = False
+                if should_compile:
+                    try:
+                        model = torch.compile(raw_model)
+                        compiled = True
+                        print(f"[compile] torch.compile actif pour {job['name']}", flush=True)
+                    except Exception as exc:
+                        print(f"[compile] avertissement, continue en eager: {exc}", flush=True)
                 train_loader = make_loader(train_ds, batch_size=bs, shuffle=True, seed=seed, num_workers=0, pin_memory=pin_mem)
                 meta = {
                     "size": size,
@@ -294,8 +310,11 @@ def main() -> int:
                     "kwargs": job.get("kwargs", {}),
                     "batch_size": bs,
                     "quick": args.quick,
+                    "compiled": compiled,
                 }
-                print(f"\n--- {KEY_TO_DIR[key]}/{SIZE_TO_DIR[size]}/{job['name']}/seed_{seed} ({sum(p.numel() for p in model.parameters() if p.requires_grad):,} params) ---", flush=True)
+                if backend is not None:
+                    meta["mamba_backend"] = backend
+                print(f"\n--- {KEY_TO_DIR[key]}/{SIZE_TO_DIR[size]}/{job['name']}/seed_{seed} ({n_params:,} params) ---", flush=True)
                 h, artifacts = train(
                     model,
                     train_loader,

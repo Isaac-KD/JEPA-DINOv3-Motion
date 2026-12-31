@@ -115,6 +115,10 @@ def _restore_rng_state(state: dict | None, device: torch.device) -> None:
         torch.cuda.set_rng_state_all([s.cpu() for s in state["cuda"]])
 
 
+def _unwrap(model: nn.Module) -> nn.Module:
+    return getattr(model, "_orig_mod", model)
+
+
 def train(
     model: nn.Module,
     train_loader,
@@ -130,14 +134,15 @@ def train(
     verbose: bool = True,
 ):
     set_seed(seed)
-    optimizer = optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
+    raw = _unwrap(model)
+    optimizer = optim.AdamW(raw.parameters(), lr=lr, weight_decay=weight_decay)
     criterion = nn.CrossEntropyLoss()
-    device = next(model.parameters()).device
+    device = next(raw.parameters()).device
     non_blocking = device.type == "cuda"
-    nb_parm = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    nb_parm = sum(p.numel() for p in raw.parameters() if p.requires_grad)
 
     hist = {
-        "model_class": model.__class__.__name__,
+        "model_class": raw.__class__.__name__,
         "lr": lr,
         "weight_decay": weight_decay,
         "max_iter": max_iter,
@@ -174,7 +179,7 @@ def train(
     ckpt_file = Path(ckpt_path) if ckpt_path is not None else None
     if ckpt_file is not None and ckpt_file.exists():
         ckpt = torch.load(ckpt_file, map_location="cpu", weights_only=False)
-        model.load_state_dict(ckpt["model"])
+        raw.load_state_dict(ckpt["model"])
         optimizer.load_state_dict(ckpt["optimizer"])
         hist = ckpt["hist"]
         best_val_acc = ckpt["best_val_acc"]
@@ -267,7 +272,7 @@ def train(
                     per_cls_acc, per_cls_tot = _per_class_stats(all_preds, all_targets, num_classes)
                     hist["per_class_acc"] = per_cls_acc
                     hist["per_class_total"] = per_cls_tot
-                    best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+                    best_state = {k: v.detach().cpu().clone() for k, v in raw.state_dict().items()}
                     best_val_preds = last_val_preds.copy()
 
                 if verbose:
@@ -287,7 +292,7 @@ def train(
             _atomic_torch_save(
                 {
                     "epoch": epoch,
-                    "model": {k: v.detach().cpu() for k, v in model.state_dict().items()},
+                    "model": {k: v.detach().cpu() for k, v in raw.state_dict().items()},
                     "optimizer": optimizer.state_dict(),
                     "hist": hist,
                     "best_val_acc": best_val_acc,
@@ -347,7 +352,7 @@ def save_run(
             _atomic_npy_save(np.asarray(preds, dtype=np.uint16), out / "val_preds.npy")
 
     if model is not None and save_last:
-        last_state = {k: v.detach().cpu() for k, v in model.state_dict().items()}
+        last_state = {k: v.detach().cpu() for k, v in _unwrap(model).state_dict().items()}
         _atomic_torch_save(last_state, out / "last_model.pt")
 
     hist_to_save = dict(hist)
