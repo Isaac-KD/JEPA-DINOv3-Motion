@@ -35,7 +35,7 @@ class SSv2FeaturesDataset(Dataset):
         return torch.from_numpy(feat), self.y[idx]
 
 
-def make_loader(dataset, batch_size, shuffle=False, seed=28042004, **kwargs):
+def make_loader(dataset, batch_size, shuffle=False, seed=28092004, **kwargs):
     """DataLoader qui slice un batch entier d'un coup (evite N appels __getitem__)."""
     gen = torch.Generator().manual_seed(seed) if seed is not None else None
     base_sampler = RandomSampler(dataset, generator=gen) if shuffle else SequentialSampler(dataset)

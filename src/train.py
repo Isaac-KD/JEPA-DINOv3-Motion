@@ -6,7 +6,7 @@ import json
 import random
 import numpy as np
 
-def train(model:nn.Module,train_loader,val_loader=None,lr=1e-3,weight_decay=1e-2,max_iter=50,seed=28042004):
+def train(model:nn.Module,train_loader,val_loader=None,lr=1e-3,weight_decay=1e-2,max_iter=50,seed=28092004):
     set_seed(seed)
     optimizer = optim.AdamW(model.parameters(),lr=lr,weight_decay=weight_decay)
     criterion = nn.CrossEntropyLoss()
@@ -66,7 +66,7 @@ def save(hist,nom):
     with open(nom,"a") as f:
         f.write(json.dumps(hist)+"\n")
 
-def set_seed(seed=28042004):
+def set_seed(seed=28092004):
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
