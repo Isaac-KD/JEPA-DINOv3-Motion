@@ -132,6 +132,8 @@ def summarize_dir(out_dir: Path, md_path: Path | None = None, csv_path: Path | N
         for key in KEY_ORDER:
             pairs = [
                 ("Transformer_rope", "Transformer_nope"),
+                ("Looped_2x3_rope", "Looped_2x3_nope"),
+                ("Looped_2x3_rope", "Transformer_rope"),
                 ("Looped_1x3_rope", "Looped_1x3_nope"),
                 ("Looped_1x3_rope", "Transformer_rope"),
                 ("Mamba", "GRU"),

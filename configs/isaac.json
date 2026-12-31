@@ -51,11 +51,11 @@
       }
     },
     {
-      "name": "Looped_1x3_nope",
+      "name": "Looped_2x3_nope",
       "arch": "Transformer",
       "kwargs": {
         "num_head": 4,
-        "num_bloc": 1,
+        "num_bloc": 2,
         "num_loops": 3,
         "rope": false
       },
@@ -66,11 +66,11 @@
       }
     },
     {
-      "name": "Looped_1x3_rope",
+      "name": "Looped_2x3_rope",
       "arch": "Transformer",
       "kwargs": {
         "num_head": 4,
-        "num_bloc": 1,
+        "num_bloc": 2,
         "num_loops": 3,
         "rope": true
       },
@@ -91,9 +91,7 @@
       },
       "sizes": {
         "vitl": [
-          28092004,
-          0,
-          1
+          28092004
         ],
         "vitb": [
           28092004
