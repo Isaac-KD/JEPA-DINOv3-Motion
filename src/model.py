@@ -11,10 +11,30 @@ class LinearProbing(nn.Module):
         return logits,torch.argmax(logits,dim=1)
 
 
+## pas fini d'etre corriger 
+
 class Convolution(nn.Module):
-    def __init__(self, D, T, largeur=160):
+    def __init__(self, D,c, T,kernel_size=3, largeur=160):
         super().__init__()
-        self.conv = nn.Conv1d(D, largeur, kernel_size=3, padding=1)
+        self.conv = nn.Conv1d(D, largeur, kernel_size=3, padding=1,padding_mode="replicate")
+        self.conv = nn.Conv1d(largeur, largeur, kernel_size=3, padding=1,padding_mode="replicate")
+        self.sortie = nn.Linear(4*largeur, c)
+
+    def forward(self, x):
+        h = x.transpose(1, 2)
+        h = torch.relu(self.conv(h))
+        h = nn.adaptive_avg_pool1d(h, 4).flatten(1)
+        notes = self.sortie(h)
+        return notes, torch.argmax(notes, dim=1)
+
+## pas fini d'etre code
+
+class TCN(nn.Module):
+    def __init__(self, D,T,kernel_size=3, largeur=160):
+        super().__init__()
+        self.conv = nn.Conv1d(D, largeur, kernel_size=kernel_size, padding=1,padding_mode="replicate")
+        self.conv2 = nn.Conv1d(D, largeur, kernel_size=kernel_size, padding=1,padding_mode="replicate",dilation=2)
+        self.conv3 = nn.Conv1d(D, largeur, kernel_size=kernel_size, padding=1,padding_mode="replicate",dilation=4)
         self.sortie = nn.Linear(largeur, 174)
 
     def forward(self, x):
@@ -23,7 +43,6 @@ class Convolution(nn.Module):
         h = h.mean(-1)
         notes = self.sortie(h)
         return notes, torch.argmax(notes, dim=1)
-
 
 class Attention(nn.Module):
     def __init__(self, D, T, largeur=192):
