@@ -68,7 +68,7 @@ class TCN(nn.Module):
 
 # Gemini a verifier
 class RoPE(nn.Module):  
-    def __init__(self, head_dim: int, max_seq_len: int = 16, base: float = 10000.0):
+    def __init__(self, head_dim: int, max_seq_len: int = 16, base: float = 100.0):
         super().__init__()
         inv_freq = 1.0 / (base ** (torch.arange(0, head_dim, 2).float() / head_dim))
         freqs = torch.outer(torch.arange(max_seq_len).float(), inv_freq)[None, None]
@@ -86,7 +86,7 @@ class RoPE(nn.Module):
 
 
 class TransformerBlock(nn.Module):
-    def __init__(self,embed_dim:int,num_head:int=4,dropout:float=0,rope=False):
+    def __init__(self,embed_dim:int,num_head:int=4,dropout:float=0,rope=False,mlp_ratio:int=2):
         super().__init__()
         assert embed_dim % num_head == 0
         self.num_head =  num_head
@@ -102,7 +102,14 @@ class TransformerBlock(nn.Module):
         self.ln=nn.LayerNorm(embed_dim)
         self.ln2=nn.LayerNorm(embed_dim)
         self.out = nn.Linear(embed_dim,embed_dim)
-        self.mlp = nn.Sequential(nn.Linear(embed_dim,4*embed_dim),nn.Dropout(dropout),nn.GELU(),nn.Linear(4*embed_dim,embed_dim))
+        self.out_drop = nn.Dropout(dropout)
+        self.mlp = nn.Sequential(
+            nn.Linear(embed_dim,mlp_ratio*embed_dim),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(mlp_ratio*embed_dim,embed_dim),
+            nn.Dropout(dropout),
+        )
 
     def forward(self,x:torch.Tensor):
         B,T,D = x.shape
@@ -115,17 +122,17 @@ class TransformerBlock(nn.Module):
 
         attn = F.scaled_dot_product_attention(Q,K,V,dropout_p=self.dropout if self.training else 0.0)
         attn = attn.transpose(1,2).contiguous().view(B,T,D)
-        x = x + self.out(attn)
+        x = x + self.out_drop(self.out(attn))
         x = x + self.mlp(self.ln2(x))
         return x
 
 
 class Transformer(nn.Module):
-    def __init__(self,D,c:int=174,hidden_dim:int=160,num_head:int=4,num_bloc:int=2,dropout:float=0,rope=False,num_loops:int=1):
+    def __init__(self,D,c:int=174,hidden_dim:int=160,num_head:int=4,num_bloc:int=2,dropout:float=0,rope=False,num_loops:int=1,mlp_ratio:int=2):
         super().__init__()
         self.num_loops = num_loops
 
-        list_bloc_transf = [ TransformerBlock(hidden_dim,num_head,dropout,rope) for _ in range(num_bloc)]
+        list_bloc_transf = [ TransformerBlock(hidden_dim,num_head,dropout,rope,mlp_ratio=mlp_ratio) for _ in range(num_bloc)]
         self.list_bloc_transf = nn.ModuleList(list_bloc_transf)
         self.ln = nn.LayerNorm(D)
         self.ln2 = nn.LayerNorm(hidden_dim)
@@ -136,7 +143,7 @@ class Transformer(nn.Module):
         h = self.proj_in(self.ln(x))
         h0 = h
         for n in range(self.num_loops):
-            if n > 0: h = h + h0
+            if n > 0: h = 0.5 * (h + h0)
             for bloc in self.list_bloc_transf: h = bloc(h)
 
         h = self.ln2(h)

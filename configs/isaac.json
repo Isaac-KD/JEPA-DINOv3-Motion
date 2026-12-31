@@ -63,6 +63,8 @@
         "num_head": 4,
         "num_bloc": 2,
         "num_loops": 3,
+        "dropout": 0.2,
+        "mlp_ratio": 2,
         "rope": false
       },
       "sizes": {
@@ -80,6 +82,8 @@
         "num_head": 4,
         "num_bloc": 2,
         "num_loops": 3,
+        "dropout": 0.2,
+        "mlp_ratio": 2,
         "rope": true
       },
       "sizes": {
