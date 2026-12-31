@@ -20,6 +20,44 @@
   },
   "jobs": [
     {
+      "name": "Looped_2x3_rope",
+      "arch": "Transformer",
+      "kwargs": {
+        "num_head": 4,
+        "num_bloc": 2,
+        "num_loops": 3,
+        "dropout": 0.2,
+        "mlp_ratio": 2,
+        "rope": true
+      },
+      "sizes": {
+        "vitl": [
+          28092004,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "Looped_2x3_nope",
+      "arch": "Transformer",
+      "kwargs": {
+        "num_head": 4,
+        "num_bloc": 2,
+        "num_loops": 3,
+        "dropout": 0.2,
+        "mlp_ratio": 2,
+        "rope": false
+      },
+      "sizes": {
+        "vitl": [
+          28092004,
+          0,
+          1
+        ]
+      }
+    },
+    {
       "name": "MLP",
       "arch": "MLP",
       "kwargs": {},
@@ -50,44 +88,6 @@
           1
         ],
         "vitb": [
-          28092004,
-          0,
-          1
-        ]
-      }
-    },
-    {
-      "name": "Looped_2x3_nope",
-      "arch": "Transformer",
-      "kwargs": {
-        "num_head": 4,
-        "num_bloc": 2,
-        "num_loops": 3,
-        "dropout": 0.2,
-        "mlp_ratio": 2,
-        "rope": false
-      },
-      "sizes": {
-        "vitl": [
-          28092004,
-          0,
-          1
-        ]
-      }
-    },
-    {
-      "name": "Looped_2x3_rope",
-      "arch": "Transformer",
-      "kwargs": {
-        "num_head": 4,
-        "num_bloc": 2,
-        "num_loops": 3,
-        "dropout": 0.2,
-        "mlp_ratio": 2,
-        "rope": true
-      },
-      "sizes": {
-        "vitl": [
           28092004,
           0,
           1
