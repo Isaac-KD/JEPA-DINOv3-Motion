@@ -144,5 +144,16 @@ class Transformer(nn.Module):
         return logits,torch.argmax(logits,dim=1)
 
 
+class GRU(nn.Module):
+    """Lit les instants un par un, dans l'ordre, et garde une mémoire."""
+    def __init__(self, D, T, largeur=140):
+        super().__init__()
+        self.gru = nn.GRU(D, largeur, batch_first=True)
+        self.sortie = nn.Linear(largeur, 174)
 
+    def forward(self, x):
+        memoires, derniere = self.gru(x)
+        h = derniere[0]
+        notes = self.sortie(h)
+        return notes, torch.argmax(notes, dim=1)
         
