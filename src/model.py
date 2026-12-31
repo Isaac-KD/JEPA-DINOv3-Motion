@@ -1,5 +1,6 @@
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 class LinearProbing(nn.Module):
     def __init__(self,D,c=174):
@@ -10,51 +11,136 @@ class LinearProbing(nn.Module):
         logits=self.ln(x)
         return logits,torch.argmax(logits,dim=1)
 
-
-## pas fini d'etre corriger 
-
-class Convolution(nn.Module):
-    def __init__(self, D,c, T,kernel_size=3, largeur=160):
+class MLP(nn.Module):
+    def __init__(self,D:int,c:int=174,hidden_dim:int=160):
         super().__init__()
-        self.conv = nn.Conv1d(D, largeur, kernel_size=3, padding=1,padding_mode="replicate")
-        self.conv = nn.Conv1d(largeur, largeur, kernel_size=3, padding=1,padding_mode="replicate")
-        self.sortie = nn.Linear(4*largeur, c)
+        self.ln = nn.LayerNorm(D)
+        self.l1 = nn.Linear(D,hidden_dim)
+        self.l2 = nn.Linear(hidden_dim,hidden_dim)
+        self.l3 = nn.Linear(hidden_dim,c)
 
-    def forward(self, x):
-        h = x.transpose(1, 2)
-        h = torch.relu(self.conv(h))
-        h = nn.adaptive_avg_pool1d(h, 4).flatten(1)
-        notes = self.sortie(h)
-        return notes, torch.argmax(notes, dim=1)
+    def forward(self,x:torch.Tensor):
+        h = self.ln(x)
+        h = F.gelu(self.l1(h))
+        h = h + F.gelu(self.l2(h))
+        h = h.mean(dim=1)
+        h = self.l3(h)
+        return h, torch.argmax(h,dim=1)
 
-## pas fini d'etre code
+
+class CNN(nn.Module):
+    def __init__(self, D:int,c:int=174,kernel_size:int=3,padding:int=1,hidden_dim:int=160):
+        super().__init__()
+        self.conv = nn.Conv1d(D, hidden_dim, kernel_size=kernel_size, padding=padding,padding_mode="replicate")
+        self.conv2 = nn.Conv1d(hidden_dim, hidden_dim, kernel_size=kernel_size, padding=padding,padding_mode="replicate")
+        self.proj= nn.Linear(4*hidden_dim, c)
+        self.ln = nn.LayerNorm(D)
+
+    def forward(self, x:torch.Tensor):
+        h = self.ln(x).transpose(1, 2)
+        h = F.gelu(self.conv(h))
+        h = F.gelu(self.conv2(h))
+        h = F.adaptive_avg_pool1d(h, 4).flatten(1)
+        logits = self.proj(h)
+        return logits, torch.argmax(logits, dim=1)
+
 
 class TCN(nn.Module):
-    def __init__(self, D,T,kernel_size=3, largeur=160):
+    def __init__(self, D:int,c:int=174,kernel_size:int=3,hidden_dim:int=160,p_dropout:float=0):
         super().__init__()
-        self.conv = nn.Conv1d(D, largeur, kernel_size=kernel_size, padding=1,padding_mode="replicate")
-        self.conv2 = nn.Conv1d(D, largeur, kernel_size=kernel_size, padding=1,padding_mode="replicate",dilation=2)
-        self.conv3 = nn.Conv1d(D, largeur, kernel_size=kernel_size, padding=1,padding_mode="replicate",dilation=4)
-        self.sortie = nn.Linear(largeur, 174)
+        self.ln = nn.LayerNorm(D)
+        p = (kernel_size-1)//2
+        self.conv = nn.Conv1d(D, hidden_dim, kernel_size=kernel_size, padding=p,padding_mode="replicate")
+        self.conv2 = nn.Conv1d(hidden_dim, hidden_dim, kernel_size=kernel_size, padding=2*p,padding_mode="replicate",dilation=2)
+        self.conv3 = nn.Conv1d(hidden_dim, hidden_dim, kernel_size=kernel_size, padding=4*p,padding_mode="replicate",dilation=4)
+        self.proj= nn.Linear(4*hidden_dim, c)
+        self.dropout = nn.Dropout1d(p_dropout)
 
-    def forward(self, x):
-        h = x.transpose(1, 2)
-        h = torch.relu(self.conv(h))
-        h = h.mean(-1)
-        notes = self.sortie(h)
-        return notes, torch.argmax(notes, dim=1)
+    def forward(self, x:torch.Tensor):
+        h = self.ln(x).transpose(1, 2)
+        h = self.dropout(F.gelu(self.conv(h)))
+        h = h + self.dropout(F.gelu(self.conv2(h)))
+        h = h + self.dropout(F.gelu(self.conv3(h)))
+        h = F.adaptive_avg_pool1d(h, 4).flatten(1)
+        logits = self.proj(h)
+        return logits, torch.argmax(logits, dim=1)
 
-class Attention(nn.Module):
-    def __init__(self, D, T, largeur=192):
+
+# Gemini a verifier
+class RoPE(nn.Module):  
+    def __init__(self, head_dim: int, max_seq_len: int = 16, base: float = 10000.0):
         super().__init__()
-        self.raccourcir = nn.Linear(D, largeur)
-        self.place = nn.Parameter(0.02*torch.randn(T, largeur))
-        self.bloc = nn.TransformerEncoderLayer(largeur, nhead=4, dim_feedforward=largeur, dropout=0.0, batch_first=True)
-        self.sortie = nn.Linear(largeur, 174)
+        inv_freq = 1.0 / (base ** (torch.arange(0, head_dim, 2).float() / head_dim))
+        freqs = torch.outer(torch.arange(max_seq_len).float(), inv_freq)[None, None]
+        self.register_buffer("cos", freqs.cos(), persistent=False)
+        self.register_buffer("sin", freqs.sin(), persistent=False)
 
-    def forward(self, x):
-        h = self.raccourcir(x) + self.place
-        h = self.bloc(h)
-        h = h.mean(1)
-        notes = self.sortie(h)
-        return notes, torch.argmax(notes, dim=1)
+    def _rotate(self, x: torch.Tensor) -> torch.Tensor:
+        T, half = x.shape[-2], x.shape[-1] // 2
+        cos, sin = self.cos[:, :, :T].to(x.dtype), self.sin[:, :, :T].to(x.dtype)
+        x1, x2 = x[..., :half], x[..., half:]
+        return torch.cat((x1 * cos - x2 * sin, x1 * sin + x2 * cos), dim=-1)
+
+    def forward(self, q: torch.Tensor, k: torch.Tensor):
+        return self._rotate(q), self._rotate(k)
+
+
+class TransformerBlock(nn.Module):
+    def __init__(self,embed_dim:int,num_head:int=4,dropout:float=0,rope=False):
+        super().__init__()
+        assert embed_dim % num_head == 0
+        self.num_head =  num_head
+        self.head_dim = embed_dim // num_head
+        assert self.head_dim % 2 == 0
+        self.rope=rope
+        self.dropout=dropout
+
+        if self.rope: self.RoPE = RoPE(self.head_dim)
+        self.qkv = nn.Linear(embed_dim,3*embed_dim,bias=False)
+        self.ln=nn.LayerNorm(embed_dim)
+        self.ln2=nn.LayerNorm(embed_dim)
+        self.out = nn.Linear(embed_dim,embed_dim)
+        self.mlp = nn.Sequential(nn.Linear(embed_dim,4*embed_dim),nn.Dropout(dropout),nn.GELU(),nn.Linear(4*embed_dim,embed_dim))
+
+    def forward(self,x:torch.Tensor):
+        B,T,D = x.shape
+        Q,K,V = self.qkv(self.ln(x)).chunk(3, dim=-1)   # on decoup les QKV qui etait coller
+        Q = Q.view(B,T,self.num_head,self.head_dim).transpose(1, 2)  # [B, H, T, hd]
+        K = K.view(B,T,self.num_head,self.head_dim).transpose(1, 2)  # [B, H, T, hd]
+        V = V.view(B,T,self.num_head,self.head_dim).transpose(1, 2)  # [B, H, T, hd]
+
+        if self.rope: Q,K= self.RoPE(Q,K)
+
+        attn = F.scaled_dot_product_attention(Q,K,V,dropout_p=self.dropout if self.training else 0.0)
+        attn = attn.transpose(1,2).contiguous().view(B,T,D)
+        x = x + self.out(attn)
+        x = x + self.mlp(self.ln2(x))
+        return x
+
+
+class Transformer(nn.Module):
+    def __init__(self,D,c:int=174,hidden_dim:int=160,num_head:int=4,num_bloc:int=2,dropout:float=0,rope=False,num_loops:int=1):
+        super().__init__()
+        self.num_loops = num_loops
+
+        list_bloc_transf = [ TransformerBlock(hidden_dim,num_head,dropout,rope) for _ in range(num_bloc)]
+        self.list_bloc_transf = nn.ModuleList(list_bloc_transf)
+        self.ln = nn.LayerNorm(D)
+        self.ln2 = nn.LayerNorm(hidden_dim)
+        self.proj_in = nn.Linear(D,hidden_dim)
+        self.proj_out = nn.Linear(hidden_dim,c)
+
+    def forward(self,x:torch.Tensor):
+        h = self.proj_in(self.ln(x))
+        h0 = h
+        for n in range(self.num_loops):
+            if n > 0: h = h + h0
+            for bloc in self.list_bloc_transf: h = bloc(h)
+
+        h = self.ln2(h)
+        logits = self.proj_out(h.mean(dim=1))
+        return logits,torch.argmax(logits,dim=1)
+
+
+
+        
