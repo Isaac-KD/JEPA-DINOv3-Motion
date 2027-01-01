@@ -1,0 +1,74 @@
+{
+  "common": {
+    "batch_size": 256,
+    "lr": 0.0005,
+    "weight_decay": 0.1,
+    "feature_dropout": 0.2,
+    "scheduler": "wsd",
+    "epochs": 10,
+    "val_every": 1,
+    "num_classes": 3,
+    "keys": [
+      "dino",
+      "image",
+      "clip"
+    ],
+    "sizes": [
+      "vitl",
+      "vitb"
+    ],
+    "data_root": "/content/ssv2_features_pooled/features",
+    "drive_data": "/content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/ssv2_features_pooled/features",
+    "option1_dir": "/content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/logs",
+    "out_dir": "/content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/logs_option2"
+  },
+  "ablation": {
+    "conditions": [
+      "normal",
+      "reversed",
+      "shuffled",
+      "strided"
+    ]
+  },
+  "order_jobs": [
+    {
+      "name": "Order_Linear",
+      "arch": "LinearProbing",
+      "hidden_dim": 0,
+      "kwargs": {},
+      "sizes": {
+        "vitl": [
+          28092004,
+          0,
+          1
+        ],
+        "vitb": [
+          28092004,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "Order_TCN",
+      "arch": "TCN",
+      "hidden_dim": 64,
+      "kwargs": {
+        "kernel_size": 3,
+        "p_dropout": 0.0
+      },
+      "sizes": {
+        "vitl": [
+          28092004,
+          0,
+          1
+        ],
+        "vitb": [
+          28092004,
+          0,
+          1
+        ]
+      }
+    }
+  ]
+}

@@ -12,6 +12,7 @@ __pycache__/
 runs/
 runs_step3/
 logs/
+logs_option2/
 poids/
 *.pt
 *.jsonl
