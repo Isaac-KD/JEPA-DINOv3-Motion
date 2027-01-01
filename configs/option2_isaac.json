@@ -62,12 +62,12 @@
       }
     },
     {
-      "name": "Order_TCN",
-      "arch": "TCN",
+      "name": "Order_GRU",
+      "arch": "GRU",
       "hidden_dim": 64,
       "kwargs": {
-        "kernel_size": 3,
-        "p_dropout": 0.0
+        "num_layers": 1,
+        "bidirectional": false
       },
       "sizes": {
         "vitl": [
