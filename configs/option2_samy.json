@@ -43,6 +43,24 @@
   },
   "order_jobs": [
     {
+      "name": "Order_Linear",
+      "arch": "LinearProbing",
+      "hidden_dim": 0,
+      "kwargs": {},
+      "sizes": {
+        "vitl": [
+          28092004,
+          0,
+          1
+        ],
+        "vitb": [
+          28092004,
+          0,
+          1
+        ]
+      }
+    },
+    {
       "name": "Order_GRU",
       "arch": "GRU",
       "hidden_dim": 64,
