@@ -175,8 +175,14 @@ def run_ablation(args, cfg, device: torch.device, data_root: Path, drive_data: P
     sizes = args.sizes if args.sizes is not None else list(common["sizes"])
     keys = args.keys if args.keys is not None else list(common["keys"])
     bs = int(args.batch_size if args.batch_size is not None else common["batch_size"])
-    conditions = list(cfg.get("ablation", {}).get("conditions", CONDITIONS))
-    only_set = set(args.only) if args.only is not None else None
+    abl_cfg = cfg.get("ablation", {})
+    conditions = list(abl_cfg.get("conditions", CONDITIONS))
+    if args.only is not None:
+        only_set = set(args.only)
+    elif abl_cfg.get("models"):
+        only_set = set(abl_cfg["models"])
+    else:
+        only_set = None
 
     discovered = discover_option1_runs(option1_dir, sizes, keys, only_models=only_set)
     todo_by_pair = defaultdict(list)
@@ -792,8 +798,8 @@ def summarize_option2(option1_dir: Path, out_dir: Path) -> None:
 
 def parse_args():
     ap = argparse.ArgumentParser(description="Runner Option 2 : ablation d'ordre, classifieur d'ordre 3 classes & correlation")
-    ap.add_argument("--config", default="configs/option2.json", help="Chemin du JSON de config Option 2")
-    ap.add_argument("--tasks", nargs="+", default=["ablation", "order", "summarize"], choices=["ablation", "order", "summarize"])
+    ap.add_argument("--config", required=True, help="Chemin du JSON de config Option 2 (ex: configs/option2_isaac.json)")
+    ap.add_argument("--tasks", nargs="+", default=None, choices=["ablation", "order", "summarize"])
     ap.add_argument("--only", nargs="+", help="Filtrer sur certains noms de modeles")
     ap.add_argument("--sizes", nargs="+", choices=list(SIZE_TO_DIR))
     ap.add_argument("--keys", nargs="+", choices=list(KEY_TO_FILE))
@@ -823,15 +829,16 @@ def main() -> int:
     option1_dir = args.option1_dir if args.option1_dir is not None else Path(common["option1_dir"])
     out_dir = args.out_dir if args.out_dir is not None else Path(common["out_dir"])
     device = pick_device(args.device)
+    tasks = args.tasks if args.tasks is not None else list(cfg.get("tasks", ["ablation", "order", "summarize"]))
 
-    print(f"Option 2 | config={args.config} | tasks={args.tasks} | device={device} | out_dir={out_dir}", flush=True)
+    print(f"Option 2 | config={args.config} | tasks={tasks} | device={device} | out_dir={out_dir}", flush=True)
 
     rc = 0
-    if "ablation" in args.tasks:
+    if "ablation" in tasks:
         rc |= run_ablation(args, cfg, device, data_root, drive_data, option1_dir, out_dir)
-    if "order" in args.tasks:
+    if "order" in tasks:
         rc |= run_order_clf(args, cfg, device, data_root, drive_data, out_dir)
-    if "summarize" in args.tasks and not args.dry_run:
+    if "summarize" in tasks and not args.dry_run:
         try:
             summarize_option2(option1_dir, out_dir)
         except Exception as exc:

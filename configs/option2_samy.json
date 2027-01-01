@@ -1,0 +1,44 @@
+{
+  "tasks": [
+    "ablation",
+    "summarize"
+  ],
+  "common": {
+    "batch_size": 256,
+    "lr": 0.0005,
+    "weight_decay": 0.1,
+    "feature_dropout": 0.2,
+    "scheduler": "wsd",
+    "epochs": 10,
+    "val_every": 1,
+    "num_classes": 3,
+    "keys": [
+      "dino",
+      "image",
+      "clip"
+    ],
+    "sizes": [
+      "vitl",
+      "vitb"
+    ],
+    "data_root": "/content/ssv2_features_pooled/features",
+    "drive_data": "/content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/ssv2_features_pooled/features",
+    "option1_dir": "/content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/logs",
+    "out_dir": "/content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/logs_option2"
+  },
+  "ablation": {
+    "models": [
+      "Transformer_rope",
+      "Transformer_nope",
+      "CNN",
+      "GRU"
+    ],
+    "conditions": [
+      "normal",
+      "reversed",
+      "shuffled",
+      "strided"
+    ]
+  },
+  "order_jobs": []
+}

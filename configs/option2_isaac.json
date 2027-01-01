@@ -1,4 +1,9 @@
 {
+  "tasks": [
+    "ablation",
+    "order",
+    "summarize"
+  ],
   "common": {
     "batch_size": 256,
     "lr": 0.0005,
@@ -23,6 +28,13 @@
     "out_dir": "/content/drive/MyDrive/MVA/RecVis_Project_D_SSv2/logs_option2"
   },
   "ablation": {
+    "models": [
+      "Looped_2x3_rope",
+      "Looped_2x3_nope",
+      "MLP",
+      "TCN",
+      "Mamba"
+    ],
     "conditions": [
       "normal",
       "reversed",
