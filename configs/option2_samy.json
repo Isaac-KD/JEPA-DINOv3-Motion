@@ -1,6 +1,7 @@
 {
   "tasks": [
     "ablation",
+    "order",
     "summarize"
   ],
   "common": {
@@ -40,5 +41,27 @@
       "strided"
     ]
   },
-  "order_jobs": []
+  "order_jobs": [
+    {
+      "name": "Order_GRU",
+      "arch": "GRU",
+      "hidden_dim": 64,
+      "kwargs": {
+        "num_layers": 1,
+        "bidirectional": false
+      },
+      "sizes": {
+        "vitl": [
+          28092004,
+          0,
+          1
+        ],
+        "vitb": [
+          28092004,
+          0,
+          1
+        ]
+      }
+    }
+  ]
 }
